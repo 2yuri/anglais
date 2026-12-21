@@ -27,9 +27,15 @@ final class TextFieldTests: XCTestCase {
         XCTAssertFalse(TextField.canReplaceSelection(focused: field("AXUnknown"), underPointer: nil))
     }
 
-    func testOnlyRealSentencesGetTheTypingIcon() {
-        XCTAssertFalse(TextField.isWorthReviewing("hi there "))
-        XCTAssertTrue(TextField.isWorthReviewing("can we talk"))
+    func testShortMessagesCountInAChatButNotInASearchField() {
+        XCTAssertTrue(TextField.isWorthReviewing("recieve"))
+        XCTAssertTrue(TextField.isWorthReviewing("oi td bem"))
+        XCTAssertFalse(TextField.isWorthReviewing("ok"))
+        XCTAssertFalse(TextField.isWorthReviewing("👍 10:30"))
+        XCTAssertFalse(TextField.isWorthReviewing("example.com", isForWriting: false))
+        XCTAssertTrue(TextField.isWorthReviewing("can we talk", isForWriting: false))
         XCTAssertFalse(TextField.isWorthReviewing(String(repeating: "a b c ", count: 3_000)))
+        XCTAssertTrue(field("AXTextArea", writable: true).isForWriting)
+        XCTAssertFalse(field("AXTextField", writable: true).isForWriting)
     }
 }

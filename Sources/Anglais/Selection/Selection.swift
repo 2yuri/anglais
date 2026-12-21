@@ -89,7 +89,7 @@ enum SelectionReader {
         guard selectedLength ?? 0 == 0 else { return skip("has a selection") }
         guard copy(element, kAXNumberOfCharactersAttribute) as? Int ?? 0 <= OpenAIClient.maxCharacters else { return skip("too long") }
         guard let text = value(element) else { return skip("no value \(kind.summary)") }
-        guard TextField.isWorthReviewing(text), text != copy(element, kAXPlaceholderValueAttribute) as? String else { return skip("short, \(text.count) characters") }
+        guard TextField.isWorthReviewing(text, isForWriting: kind.isForWriting), text != copy(element, kAXPlaceholderValueAttribute) as? String else { return skip("short, \(text.count) characters") }
         guard let field = frame(of: element) else { return skip("no frame") }
         Log.selection.notice("field ok app=\(id, privacy: .public) \(kind.summary, privacy: .public) characters=\(text.count)")
 

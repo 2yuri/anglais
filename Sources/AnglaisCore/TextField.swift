@@ -29,8 +29,15 @@ public struct TextField: Sendable {
         return focused.acceptsTyping
     }
 
-    /// Short entries like a name or a search are not worth an icon.
-    public static func isWorthReviewing(_ text: String) -> Bool {
-        text.count <= OpenAIClient.maxCharacters && text.split(whereSeparator: \.isWhitespace).count >= 3
+    /// Chat boxes and other places made for writing, as opposed to a line for a name, a search or an address.
+    public var isForWriting: Bool { role == "AXTextArea" }
+
+    /// Whether there is enough text to help with. Chat messages are short, so one word will do where people write;
+    /// in a single-line field it takes a sentence, which keeps searches and addresses out.
+    public static func isWorthReviewing(_ text: String, isForWriting: Bool = true) -> Bool {
+        guard text.count <= OpenAIClient.maxCharacters else { return false }
+        return isForWriting
+            ? text.filter(\.isLetter).count >= 3
+            : text.split(whereSeparator: \.isWhitespace).count >= 3
     }
 }

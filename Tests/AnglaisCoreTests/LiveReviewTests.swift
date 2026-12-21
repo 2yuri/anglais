@@ -31,11 +31,11 @@ final class LiveReviewTests: XCTestCase {
 
     func testAcceptingKeepsTheOtherMarksWithoutANewCall() {
         var live = LiveReview()
-        let text = "hello\nI recieve it with doubts"
+        let text = "ok\nI recieve it with doubts"
         live.store([recieve, doubts], for: "I recieve it with doubts")
         let mark = live.marks(in: text)[0]
         let fixed = live.text(accepting: mark, in: text)
-        XCTAssertEqual(fixed, "hello\nI received it with doubts")
+        XCTAssertEqual(fixed, "ok\nI received it with doubts")
         live.accepted(mark, in: text)
         XCTAssertTrue(live.unreviewed(in: fixed).isEmpty)
         XCTAssertEqual(live.marks(in: fixed).map(\.edit), [doubts])
