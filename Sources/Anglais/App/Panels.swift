@@ -4,7 +4,21 @@ import SwiftUI
 
 /// Floats above other apps without taking focus, so the user's selection stays put.
 class FloatingPanel: NSPanel {
-    convenience init(_ view: some View) { self.init(content: FirstClickView(rootView: AnyView(view))) }
+    /// `menu` opens on a right click, or on a click with Option or Control.
+    convenience init(_ view: some View, menu: (() -> NSMenu)? = nil) {
+        self.init(content: FirstClickView(rootView: AnyView(view)))
+        makeMenu = menu
+    }
+
+    private var makeMenu: (() -> NSMenu)?
+
+    /// Caught here because the button inside would take the click as well.
+    override func sendEvent(_ event: NSEvent) {
+        let wantsMenu = event.type == .rightMouseDown
+            || ([.leftMouseDown, .leftMouseUp].contains(event.type) && !event.modifierFlags.isDisjoint(with: [.option, .control]))
+        guard wantsMenu, let makeMenu, let contentView else { return super.sendEvent(event) }
+        if event.type != .leftMouseUp { NSMenu.popUpContextMenu(makeMenu(), with: event, for: contentView) }
+    }
 
     init(content: NSView) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
@@ -34,12 +48,14 @@ final class PanelController {
     private var opening: Task<Void, Never>?
     /// Picks the screen, and stays put while the popover is open.
     private var pointer = CGPoint.zero
+    private let onTurnedOff: () -> Void
     private let openSettings: () -> Void
     private let live: LiveHighlighter
     private var isCard = false
 
-    init(live: LiveHighlighter, openSettings: @escaping () -> Void) {
+    init(live: LiveHighlighter, onTurnedOff: @escaping () -> Void, openSettings: @escaping () -> Void) {
         self.live = live
+        self.onTurnedOff = onTurnedOff
         self.openSettings = openSettings
     }
 
@@ -78,11 +94,22 @@ final class PanelController {
     func showIcon(for selection: Selection) {
         closeAll()
         OpenAIClient.warmUp()
-        let panel = FloatingPanel(IconButton(size: selection.placement.iconSize) { [weak self] in self?.open(selection) })
+        let panel = FloatingPanel(IconButton(size: selection.placement.iconSize) { [weak self] in self?.open(selection) }) { [weak self] in self?.iconMenu(for: selection) ?? NSMenu() }
         pointer = selection.placement.anchor
         panel.setFrame(selection.placement.icon(on: screen.insetBy(dx: 4, dy: 4)), display: true)
         panel.orderFrontRegardless()
         icon = panel
+    }
+
+    private func iconMenu(for selection: Selection) -> NSMenu {
+        let menu = NSMenu()
+        OffMenu.items(for: NSRunningApplication(processIdentifier: selection.pid), onChange: onTurnedOff).forEach(menu.addItem)
+        menu.addItem(.separator())
+        menu.addItem(ActionItem(Phrase.settings.text + "…") { [weak self] in
+            self?.closeAll()
+            self?.openSettings()
+        })
+        return menu
     }
 
     func hideIcon() {
@@ -159,6 +186,7 @@ struct IconButton: View {
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.12), value: isHovering)
+        .help(Phrase.iconHint.text)
         .accessibilityLabel(Phrase.openApp.text)
     }
 }

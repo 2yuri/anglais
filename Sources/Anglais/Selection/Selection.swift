@@ -26,9 +26,9 @@ enum SelectionReader {
     private static let codeEditors = ["com.apple.dt.Xcode", "com.microsoft.VSCode", "com.todesktop.230313mzl4w4u92", "com.jetbrains.", "dev.zed.Zed", "com.sublimetext."]
     private static var prepared: Set<pid_t> = []
 
-    /// The app in use, unless it is this one or one the user blocked. Everything that reads goes through here.
+    /// The app in use, unless it is this one or one where the user turned it off. Everything that reads goes through here.
     static var frontmostApp: NSRunningApplication? {
-        guard let app = NSWorkspace.shared.frontmostApplication, app != .current, !BlockedApps.contains(app) else { return nil }
+        guard let app = NSWorkspace.shared.frontmostApplication, app != .current, !BlockedApps.isOff(app) else { return nil }
         return app
     }
 

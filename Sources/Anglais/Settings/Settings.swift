@@ -21,6 +21,11 @@ enum Settings {
         set { defaults.set(newValue, forKey: "highlightsWhileTyping") }
     }
 
+    static var pauses: Pauses {
+        get { defaults.data(forKey: "pauses").flatMap { try? JSONDecoder().decode(Pauses.self, from: $0) } ?? Pauses() }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "pauses") }
+    }
+
     /// Bundle identifiers.
     static var blockedApps: [String] {
         get { defaults.stringArray(forKey: "blockedApps") ?? [] }

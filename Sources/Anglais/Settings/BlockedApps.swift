@@ -21,6 +21,11 @@ enum BlockedApps {
         app.bundleIdentifier.map(Settings.blockedApps.contains) ?? false
     }
 
+    /// Blocked for good, or off for a while.
+    static func isOff(_ app: NSRunningApplication) -> Bool {
+        contains(app) || Settings.pauses.end(for: app.bundleIdentifier) != nil
+    }
+
     static func add(_ id: String) {
         guard !Settings.blockedApps.contains(id), id != Bundle.main.bundleIdentifier else { return }
         Settings.blockedApps.append(id)

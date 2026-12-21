@@ -6,7 +6,7 @@ public enum Phrase: CaseIterable, Sendable {
     /// Set at launch and from the settings; the interface is only built on the main thread.
     nonisolated(unsafe) public static var language = "en"
 
-    case fix, rewrite, translate, close, reviewing, rewriting, translating, noErrors, noChanges, error, improvement, errors, improvements, remove, accept, ignore, acceptAll, apply, copy, copied, copyCorrected, replaceText, readOnly, automatic, retry, openSettings, textChanged, partlyReplaced, wordRefused, openApp, suggestion, translateTo, translateToHelp, missingKey, missingKeyHelp, badKey, badKeyHelp, noCredit, noCreditHelp, busy, busyHelp, offline, offlineHelp, tooLong, tooLongHelp, serverError, serverErrorHelp, incomplete, incompleteHelp, noText, noTextHelp, sameLanguage, sameLanguageHelp, settings, quit, accessibility, accessibilityHelp, allow, openAIKey, keyEndsIn, change, pasteKey, save, cancel, keyPrefix, keyNotSaved, iconOnSelect, iconOnSelectHelp, iconOnType, iconOnTypeHelp, highlight, highlightHelp, openAtLogin, openAtLoginHelp, appLanguage, appLanguageHelp, blockedApps, blockedAppsHelp, blockIn, add, otherApp, removeApp
+    case fix, rewrite, translate, close, reviewing, rewriting, translating, noErrors, noChanges, error, improvement, errors, improvements, remove, accept, ignore, acceptAll, apply, copy, copied, copyCorrected, replaceText, readOnly, automatic, retry, openSettings, textChanged, partlyReplaced, wordRefused, openApp, suggestion, translateTo, translateToHelp, missingKey, missingKeyHelp, badKey, badKeyHelp, noCredit, noCreditHelp, busy, busyHelp, offline, offlineHelp, tooLong, tooLongHelp, serverError, serverErrorHelp, incomplete, incompleteHelp, noText, noTextHelp, sameLanguage, sameLanguageHelp, settings, quit, accessibility, accessibilityHelp, allow, openAIKey, keyEndsIn, change, pasteKey, save, cancel, keyPrefix, keyNotSaved, iconOnSelect, iconOnSelectHelp, iconOnType, iconOnTypeHelp, highlight, highlightHelp, openAtLogin, openAtLoginHelp, appLanguage, appLanguageHelp, blockedApps, blockedAppsHelp, blockIn, add, otherApp, removeApp, offForAWhile, offInAppForAWhile, offUntil, turnOn, iconHint
 
     public var text: String { versions[Self.languages.firstIndex(of: Self.language) ?? 1] }
 
@@ -97,10 +97,15 @@ public enum Phrase: CaseIterable, Sendable {
         case .appLanguageHelp: ["Vale também para as explicações dos erros", "Also used to explain mistakes", "También para las explicaciones de los errores", "Aussi pour les explications des erreurs", "Auch für die Erklärungen der Fehler", "Anche per le spiegazioni degli errori"]
         case .blockedApps: ["Não usar em", "Don’t use in", "No usar en", "Ne pas utiliser dans", "Nicht verwenden in", "Non usare in"]
         case .blockedAppsHelp: ["O anglais fica desligado nestes apps", "anglais stays off in these apps", "anglais queda apagado en estas apps", "anglais reste désactivé dans ces apps", "anglais bleibt in diesen Apps aus", "anglais resta spento in queste app"]
-        case .blockIn: ["Não usar em %@", "Don’t use in %@", "No usar en %@", "Ne pas utiliser dans %@", "Nicht in %@ verwenden", "Non usare in %@"]
+        case .blockIn: ["Desativar em %@", "Turn off in %@", "Desactivar en %@", "Désactiver dans %@", "In %@ ausschalten", "Disattiva in %@"]
         case .add: ["Adicionar", "Add", "Añadir", "Ajouter", "Hinzufügen", "Aggiungi"]
         case .otherApp: ["Outro app…", "Another app…", "Otra app…", "Autre app…", "Andere App…", "Altra app…"]
         case .removeApp: ["Remover %@", "Remove %@", "Quitar %@", "Retirer %@", "%@ entfernen", "Rimuovi %@"]
+        case .offForAWhile: ["Desativar por 30 minutos", "Turn off for 30 minutes", "Desactivar 30 minutos", "Désactiver pendant 30 minutes", "30 Minuten ausschalten", "Disattiva per 30 minuti"]
+        case .offInAppForAWhile: ["Desativar em %@ por 30 minutos", "Turn off in %@ for 30 minutes", "Desactivar en %@ 30 minutos", "Désactiver dans %@ pendant 30 minutes", "In %@ 30 Minuten ausschalten", "Disattiva in %@ per 30 minuti"]
+        case .offUntil: ["Desativado até %@", "Off until %@", "Desactivado hasta las %@", "Désactivé jusqu’à %@", "Ausgeschaltet bis %@", "Disattivato fino alle %@"]
+        case .turnOn: ["Reativar agora", "Turn back on", "Reactivar ahora", "Réactiver maintenant", "Wieder einschalten", "Riattiva ora"]
+        case .iconHint: ["Botão direito para desativar", "Right-click to turn off", "Clic derecho para desactivar", "Clic droit pour désactiver", "Rechtsklick zum Ausschalten", "Clic destro per disattivare"]
         }
     }
 }

@@ -23,11 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var waking: Task<Void, Never>?
     private let live = LiveHighlighter()
     private lazy var watcher = FieldWatcher(onEdit: { [weak self] in self?.panels.hideIcon() }, onPause: { [weak self] in self?.fieldPaused() })
-    private lazy var panels = PanelController(live: live) { [weak self] in self?.showSettings() }
-    private let iconToggle = NSMenuItem(title: "", action: #selector(toggleIcon), keyEquivalent: "")
-    private let blockItem = NSMenuItem(title: "", action: #selector(toggleBlocked), keyEquivalent: "")
-    private let settingsItem = NSMenuItem(title: "", action: #selector(showSettings), keyEquivalent: ",")
-    private let quitItem = NSMenuItem(title: "", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+    private lazy var panels = PanelController(live: live, onTurnedOff: { [weak self] in self?.turnedOffOrOn() }, openSettings: { [weak self] in self?.showSettings() })
+    private var pauseEnd: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Settings.applyAppLanguage()
@@ -100,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
             guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
             MainActor.assumeIsolated {
-                if app != .current, !BlockedApps.contains(app) { self?.prepare(app) }
+                if app != .current, !BlockedApps.isOff(app) { self?.prepare(app) }
                 self?.dismiss()
                 self?.live.stop()
             }
@@ -164,16 +161,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.setAccessibilityLabel("anglais")
         let menu = NSMenu()
         menu.delegate = self
-        iconToggle.target = self
-        menu.addItem(iconToggle)
-        blockItem.target = self
-        menu.addItem(blockItem)
-        settingsItem.target = self
-        menu.addItem(settingsItem)
-        menu.addItem(.separator())
-        menu.addItem(quitItem)
         item.menu = menu
         statusItem = item
+        showPause()
 
         // Never visible, but ⌘V in the key field only works with an Edit menu.
         let edit = NSMenu(title: "Edit")
@@ -187,38 +177,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.mainMenu = main
     }
 
-    func menuWillOpen(_ menu: NSMenu) {
-        iconToggle.title = Phrase.iconOnSelect.text
-        settingsItem.title = Phrase.settings.text + "…"
-        quitItem.title = Phrase.quit.text
-        iconToggle.state = Settings.showsIcon ? .on : .off
-        let app = NSWorkspace.shared.frontmostApplication
-        blockItem.representedObject = app?.bundleIdentifier
-        blockItem.isHidden = app == nil || app == .current || app?.bundleIdentifier == nil
-        blockItem.title = Phrase.blockIn.text(app?.localizedName ?? "")
-        blockItem.state = app.map(BlockedApps.contains) == true ? .on : .off
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        OffMenu.items(for: NSWorkspace.shared.frontmostApplication) { [weak self] in self?.turnedOffOrOn() }.forEach(menu.addItem)
+        menu.addItem(.separator())
+        let showsIcon = ActionItem(Phrase.iconOnSelect.text) { [weak self] in
+            Settings.showsIcon.toggle()
+            self?.dismiss()
+        }
+        showsIcon.state = Settings.showsIcon ? .on : .off
+        menu.addItem(showsIcon)
+        menu.addItem(ActionItem(Phrase.settings.text + "…", key: ",") { [weak self] in self?.showSettings() })
+        menu.addItem(.separator())
+        menu.addItem(ActionItem(Phrase.quit.text, key: "q") { NSApp.terminate(nil) })
     }
 
-    @objc private func toggleIcon() {
-        Settings.showsIcon.toggle()
+    private func turnedOffOrOn() {
+        waking?.cancel()
+        waking = nil
         dismiss()
+        live.stop()
+        showPause()
+        if let app = SelectionReader.frontmostApp { prepare(app) }
     }
 
-    @objc private func toggleBlocked() {
-        guard let id = blockItem.representedObject as? String else { return }
-        if Settings.blockedApps.contains(id) {
-            BlockedApps.remove(id)
-            if let app = SelectionReader.frontmostApp { prepare(app) }
-        } else {
-            BlockedApps.add(id)
-            waking?.cancel()
-            waking = nil
-            dismiss()
-            live.stop()
+    /// Dims the menu bar icon while everything is off.
+    private func showPause() {
+        pauseEnd?.cancel()
+        let end = Settings.pauses.end()
+        statusItem?.button?.appearsDisabled = end != nil
+        guard let end else { return }
+        pauseEnd = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow + 1))
+            if !Task.isCancelled { self?.turnedOffOrOn() }
         }
     }
 
-    @objc private func showSettings() {
+    private func showSettings() {
         settingsWindow?.close()
         let window = SettingsWindow.make(SettingsView(key: KeyStore.read()))
         window.center()

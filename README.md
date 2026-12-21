@@ -26,9 +26,11 @@ Turn on **Underline as I type** to see corrections right in the field you are wr
 
 Received messages, web pages and PDFs are treated as read-only: you see the suggestions and can copy the result. So are terminals, where pasting could run a command.
 
-### Apps to leave alone
+### Turning it off
 
-Block an app from the menu bar icon with **Don’t use in …**, or manage the list in the settings. In a blocked app nothing shows up and nothing is read. Terminals never get suggestions while you type, and neither do the most common code editors.
+Right-click the icon next to your text, or Option-click it, to turn anglais off for 30 minutes, in this app for 30 minutes, or in this app for good. The menu bar icon has the same options and turns it back on. The settings list the apps you turned off for good.
+
+While it is off, nothing shows up and nothing is read. Terminals never get suggestions while you type, and neither do the most common code editors.
 
 ## Install
 
