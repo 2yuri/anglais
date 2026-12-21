@@ -49,6 +49,10 @@ You can also save the key from the command line. It is read from standard input,
 pbpaste | /Applications/Anglais.app/Contents/MacOS/Anglais --set-key
 ```
 
+### Sharing a build
+
+`scripts/dmg.sh` makes a signed disk image for Apple silicon and Intel. It needs [uv](https://docs.astral.sh/uv) and a Developer ID certificate, and can notarize the image too; the options are at the top of the script.
+
 ## Settings
 
 ![Settings in light and dark mode](docs/images/settings.png)

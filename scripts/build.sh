@@ -1,5 +1,6 @@
 #!/bin/bash
 # Builds and signs dist/Anglais.app. With --install, also puts it in /Applications and opens it.
+# Set UNIVERSAL=1 to also run on Intel Macs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,11 +15,13 @@ if [ "${identity:--}" = "-" ]; then
     options=()
 fi
 
-swift build -c release
+flags=(-c release)
+[ -n "${UNIVERSAL:-}" ] && flags+=(--arch arm64 --arch x86_64)
+swift build "${flags[@]}"
 app=dist/Anglais.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$(swift build -c release --show-bin-path)/Anglais" "$app/Contents/MacOS/"
+cp "$(swift build "${flags[@]}" --show-bin-path)/Anglais" "$app/Contents/MacOS/"
 cp Resources/Info.plist "$app/Contents/"
 
 if [ ! -f Resources/AppIcon.icns ]; then
