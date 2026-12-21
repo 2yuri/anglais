@@ -179,6 +179,13 @@ final class ClientTests: XCTestCase {
         XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer k")
     }
 
+    func testNothingIsWrittenToDisk() {
+        let configuration = OpenAIClient(key: "k").session.configuration
+        XCTAssertNil(configuration.urlCache)
+        XCTAssertNil(configuration.httpCookieStorage)
+        XCTAssertNil(configuration.urlCredentialStorage)
+    }
+
     func testMissingKeyAndLongTextNeverReachTheNetwork() async {
         for (key, text, expected) in [("", "hi", ServiceError.missingKey), ("k", String(repeating: "a", count: 12_001), .tooLong)] {
             do { _ = try await OpenAIClient(key: key).rewrite(text); XCTFail() } catch { XCTAssertEqual(error as? ServiceError, expected) }

@@ -12,7 +12,22 @@ public struct OpenAIClient: Sendable {
     let key: String
     let session: URLSession
 
-    public init(key: String, session: URLSession = .shared) {
+    /// The shared session writes requests and answers to a cache on disk: the user's text, and the key with it.
+    /// This one keeps everything in memory.
+    static let privateSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.httpCookieStorage = nil
+        configuration.urlCredentialStorage = nil
+        return URLSession(configuration: configuration)
+    }()
+
+    public init(key: String) {
+        self.init(key: key, session: Self.privateSession)
+    }
+
+    init(key: String, session: URLSession) {
         self.key = key
         self.session = session
     }
@@ -51,7 +66,7 @@ public struct OpenAIClient: Sendable {
     public static func warmUp() {
         var request = URLRequest(url: URL(string: "https://api.openai.com/")!, timeoutInterval: 5)
         request.httpMethod = "HEAD"
-        URLSession.shared.dataTask(with: request).resume()
+        privateSession.dataTask(with: request).resume()
     }
 
     func request(_ instructions: String, text: String, format: [String: Any]?) throws -> URLRequest {
