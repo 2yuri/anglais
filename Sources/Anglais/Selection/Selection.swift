@@ -64,16 +64,27 @@ enum SelectionReader {
         )
     }
 
-    static func readFieldWhenReady() async -> Selection? {
-        guard let app = NSWorkspace.shared.frontmostApplication, app != .current, await wake(app.processIdentifier), !Task.isCancelled else { return nil }
-        return readField()
+    /// A quick look at the focused field, cheap enough to repeat. Whether it is one to help with is for `readField`.
+    static func focusedText() -> (element: AXUIElement, text: String)? {
+        guard let app = NSWorkspace.shared.frontmostApplication, app != .current, !isLeftAlone(app) else { return nil }
+        let root = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(root, 0.25)
+        guard let element = focusedElement(root), !isSecure(element),
+              copy(element, kAXNumberOfCharactersAttribute) as? Int ?? 0 <= OpenAIClient.maxCharacters,
+              let text = value(element) else { return nil }
+        return (element, text)
+    }
+
+    private static func isLeftAlone(_ app: NSRunningApplication) -> Bool {
+        let id = app.bundleIdentifier ?? ""
+        return terminals.contains(id) || codeEditors.contains(where: id.hasPrefix)
     }
 
     /// Everything typed in the focused field, for the icon that shows up when typing stops.
     static func readField() -> Selection? {
         guard let app = NSWorkspace.shared.frontmostApplication, app != .current else { return nil }
         let id = app.bundleIdentifier ?? ""
-        guard !terminals.contains(id), !codeEditors.contains(where: id.hasPrefix) else { return nil }
+        guard !isLeftAlone(app) else { return nil }
         let root = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(root, 0.25)
 

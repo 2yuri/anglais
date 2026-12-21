@@ -11,21 +11,11 @@ final class LiveHighlighter {
     private var map: TextMap?
     private var drawn: [(mark: LiveReview.Mark, boxes: [CGRect])] = []
     private var layer: HighlightPanel?
-    private var pause: Task<Void, Never>?
     private var clock: Timer?
     private var sending: Set<String> = []
     private var quietUntil = Date.distantPast
     private var retryAfter = Date.distantPast
     private var isReplacing = false
-
-    func typed() {
-        guard Settings.highlightsWhileTyping else { return }
-        pause?.cancel()
-        pause = Task {
-            try? await Task.sleep(for: .milliseconds(700))
-            if !Task.isCancelled { await check() }
-        }
-    }
 
     func scrolled() {
         guard layer != nil else { return }
@@ -34,12 +24,6 @@ final class LiveHighlighter {
     }
 
     func stop() {
-        pause?.cancel()
-        leaveField()
-    }
-
-    /// Leaves the pause alone: the user may already be typing in the next field.
-    private func leaveField() {
         clock?.invalidate()
         clock = nil
         field = nil
@@ -84,8 +68,8 @@ final class LiveHighlighter {
 
     // MARK: Reviewing
 
-    private func check() async {
-        guard let found = await SelectionReader.readFieldWhenReady(), !Task.isCancelled, let text = found.text, text.count <= Self.maxCharacters else { return }
+    func review(_ found: Selection) {
+        guard Settings.highlightsWhileTyping, let text = found.text, text.count <= Self.maxCharacters else { return }
         if let old = field?.element, let new = found.element, !CFEqual(old, new) { map = nil }
         field = found
         if clock == nil {
@@ -120,7 +104,7 @@ final class LiveHighlighter {
     private func refresh() {
         guard !isReplacing, let field, let element = field.element else { return }
         // The app's own spell checker and pop-ups borrow the focus for a moment; only typing elsewhere ends this.
-        guard Settings.highlightsWhileTyping, !SelectionReader.isTypingElsewhere(than: element, pid: field.pid), let text = SelectionReader.value(element) else { return leaveField() }
+        guard Settings.highlightsWhileTyping, !SelectionReader.isTypingElsewhere(than: element, pid: field.pid), let text = SelectionReader.value(element) else { return stop() }
         guard quietUntil < .now else { return }
         let marks = review.marks(in: text)
         guard !marks.isEmpty, let frame = SelectionReader.frame(of: element) else { return hide() }
@@ -136,6 +120,7 @@ final class LiveHighlighter {
             return hide()
         }
         if layer == nil { layer = HighlightPanel() }
+        Log.live.notice("live marks=\(marks.count) drawn=\(self.drawn.filter { !$0.boxes.isEmpty }.count)")
         layer?.show(drawn.flatMap { item in item.boxes.map { ($0, item.mark.edit.kind) } })
     }
 

@@ -46,9 +46,12 @@ final class PanelController {
     /// The word card does not count: typing on just closes it.
     var isPopoverOpen: Bool { popover != nil && !isCard }
 
+    /// Something is open that the user is reading or choosing from.
+    var isBusy: Bool { popover != nil || opening != nil }
+
     func showCard(for mark: LiveReview.Mark, at box: CGRect) {
         closeAll()
-        pointer = NSEvent.mouseLocation
+        pointer = CGPoint(x: box.midX, y: box.midY)
         isCard = true
         let card = WordCard(edit: mark.edit) { [weak self] in
             guard let self else { return false }
@@ -76,7 +79,7 @@ final class PanelController {
         closeAll()
         OpenAIClient.warmUp()
         let panel = FloatingPanel(IconButton(size: selection.placement.iconSize) { [weak self] in self?.open(selection) })
-        pointer = NSEvent.mouseLocation
+        pointer = selection.placement.anchor
         panel.setFrame(selection.placement.icon(on: screen.insetBy(dx: 4, dy: 4)), display: true)
         panel.orderFrontRegardless()
         icon = panel
@@ -89,6 +92,7 @@ final class PanelController {
 
     func closeAll() {
         opening?.cancel()
+        opening = nil
         hideIcon()
         model?.cancel()
         model = nil
@@ -105,6 +109,7 @@ final class PanelController {
             guard !Task.isCancelled else { return }
             hideIcon()
             present(text ?? "", selection)
+            opening = nil
         }
     }
 

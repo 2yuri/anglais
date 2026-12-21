@@ -62,7 +62,7 @@ The interface and the explanations are available in English, Portuguese, Spanish
 ## Privacy
 
 - Text goes only to the OpenAI API, with `store` set to `false`. There is no other server and no analytics.
-- Nothing is sent until you choose Fix, Rewrite or Translate, unless **Underline as I type** is on. Then the paragraphs you changed are sent each time you pause.
+- Nothing is sent until you choose Fix, Rewrite or Translate, unless **Underline as I type** is on. Then the text of the field you are in is sent when you stop on it, and after that only the paragraphs that change. That includes text that was already there. Search, address and other single-line fields need at least three words.
 - To place its icon, anglais reads the field you are typing in. That stays on your Mac.
 - Password fields are always skipped.
 - Your key is kept in the macOS Keychain.

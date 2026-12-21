@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var pendingRead: Task<Void, Never>?
     private var waking: Task<Void, Never>?
     private let live = LiveHighlighter()
+    private lazy var watcher = FieldWatcher(onEdit: { [weak self] in self?.panels.hideIcon() }, onPause: { [weak self] in self?.fieldPaused() })
     private lazy var panels = PanelController(live: live) { [weak self] in self?.showSettings() }
     private let iconToggle = NSMenuItem(title: "", action: #selector(toggleIcon), keyEquivalent: "")
     private let settingsItem = NSMenuItem(title: "", action: #selector(showSettings), keyEquivalent: ",")
@@ -90,9 +91,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let isArrow = (123...126).contains(event.keyCode)
             if (isArrow && flags.contains(.shift)) || (flags.contains(.command) && event.charactersIgnoringModifiers == "a") {
                 read(from: nil, at: NSEvent.mouseLocation, mayCopy: false)
-            } else if Self.isTyping(event) {
-                readFieldAfterPause()
-                live.typed()
+            } else {
+                wake()
             }
         }
         let center = NSWorkspace.shared.notificationCenter
@@ -105,14 +105,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         if let app = NSWorkspace.shared.frontmostApplication, app != .current { prepare(app) }
+        watcher.start()
     }
 
     /// Gets the app ready on arrival, so nothing has to wait once the user is typing.
     private func prepare(_ app: NSRunningApplication) {
         SelectionReader.prepare(app)
         waking?.cancel()
-        guard Settings.showsTypingIcon || Settings.highlightsWhileTyping else { return }
-        waking = Task { await SelectionReader.wake(app.processIdentifier) }
+        waking = nil
+        watcher.reset()
+        wake()
+    }
+
+    /// Does nothing when the app already reports its focused field.
+    private func wake() {
+        guard waking == nil, Settings.showsTypingIcon || Settings.highlightsWhileTyping,
+              let app = NSWorkspace.shared.frontmostApplication, app != .current else { return }
+        waking = Task {
+            await SelectionReader.wake(app.processIdentifier)
+            if !Task.isCancelled { waking = nil }
+        }
     }
 
     private func dismiss() {
@@ -131,21 +143,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func readFieldAfterPause() {
-        guard Settings.showsTypingIcon else { return }
-        pendingRead = Task {
-            try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled, let field = await SelectionReader.readFieldWhenReady(), !Task.isCancelled else { return }
-            panels.showIcon(for: field)
-        }
-    }
-
-    /// Return is left out: in a chat it sends the message, and there is nothing left to review.
-    private static func isTyping(_ event: NSEvent) -> Bool {
-        if event.modifierFlags.contains(.command) { return event.charactersIgnoringModifiers == "v" }
-        let others: Set<UInt16> = [36, 76, 48, 53] // Return, Enter, Tab, Esc
-        return !event.modifierFlags.contains(.control) && !others.contains(event.keyCode)
-            && !(event.specialKey.map { [.upArrow, .downArrow, .leftArrow, .rightArrow, .home, .end, .pageUp, .pageDown].contains($0) } ?? false)
+    private func fieldPaused() {
+        guard !panels.isBusy, let field = SelectionReader.readField() else { return }
+        if Settings.showsTypingIcon { panels.showIcon(for: field) }
+        live.review(field)
     }
 
     /// Tells a text drag from a window or file drag in apps that hide their selection.

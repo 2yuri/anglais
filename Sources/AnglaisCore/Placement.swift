@@ -54,6 +54,9 @@ public struct Placement: Sendable {
         popoverLeft = word.minX
     }
 
+    /// Where the user is working, to pick the right screen.
+    public var anchor: CGPoint { pointer }
+
     public func icon(on screen: CGRect) -> CGRect {
         let size = CGSize(width: iconSize, height: iconSize)
         if let typed { return Self.clamp(CGRect(origin: iconOrigin(after: typed.end, in: typed.field), size: size), to: screen) }
