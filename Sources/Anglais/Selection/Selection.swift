@@ -26,6 +26,12 @@ enum SelectionReader {
     private static let codeEditors = ["com.apple.dt.Xcode", "com.microsoft.VSCode", "com.todesktop.230313mzl4w4u92", "com.jetbrains.", "dev.zed.Zed", "com.sublimetext."]
     private static var prepared: Set<pid_t> = []
 
+    /// The app in use, unless it is this one or one the user blocked. Everything that reads goes through here.
+    static var frontmostApp: NSRunningApplication? {
+        guard let app = NSWorkspace.shared.frontmostApplication, app != .current, !BlockedApps.contains(app) else { return nil }
+        return app
+    }
+
     /// Some apps with a browser inside build their accessibility tree only when asked.
     static func prepare(_ app: NSRunningApplication) {
         guard prepared.insert(app.processIdentifier).inserted else { return }
@@ -37,7 +43,7 @@ enum SelectionReader {
     /// `mayCopy`: the gesture looked like a text selection, so offer the icon even if the app hides its text.
     /// `start` is where the drag began; nil for keyboard selections.
     static func read(start: CGPoint?, mouse: CGPoint, mayCopy: Bool) -> Selection? {
-        guard let app = NSWorkspace.shared.frontmostApplication, app != .current else { return nil }
+        guard let app = frontmostApp else { return nil }
         let pid = app.processIdentifier
         let isTerminal = terminals.contains(app.bundleIdentifier ?? "")
         let root = AXUIElementCreateApplication(pid)
@@ -66,7 +72,7 @@ enum SelectionReader {
 
     /// A quick look at the focused field, cheap enough to repeat. Whether it is one to help with is for `readField`.
     static func focusedText() -> (element: AXUIElement, text: String)? {
-        guard let app = NSWorkspace.shared.frontmostApplication, app != .current, !isLeftAlone(app) else { return nil }
+        guard let app = frontmostApp, !isLeftAlone(app) else { return nil }
         let root = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(root, 0.25)
         guard let element = focusedElement(root), !isSecure(element),
@@ -82,7 +88,7 @@ enum SelectionReader {
 
     /// Everything typed in the focused field, for the icon that shows up when typing stops.
     static func readField() -> Selection? {
-        guard let app = NSWorkspace.shared.frontmostApplication, app != .current else { return nil }
+        guard let app = frontmostApp else { return nil }
         let id = app.bundleIdentifier ?? ""
         guard !isLeftAlone(app) else { return nil }
         let root = AXUIElementCreateApplication(app.processIdentifier)

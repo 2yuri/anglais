@@ -21,6 +21,12 @@ enum Settings {
         set { defaults.set(newValue, forKey: "highlightsWhileTyping") }
     }
 
+    /// Bundle identifiers.
+    static var blockedApps: [String] {
+        get { defaults.stringArray(forKey: "blockedApps") ?? [] }
+        set { defaults.set(newValue, forKey: "blockedApps") }
+    }
+
     /// The interface language; nil follows the Mac.
     static var appLanguage: String? {
         get { defaults.string(forKey: "appLanguage") }

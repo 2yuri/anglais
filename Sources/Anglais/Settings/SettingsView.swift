@@ -16,9 +16,11 @@ struct SettingsView: View {
     @State private var highlights = Settings.highlightsWhileTyping
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var isTrusted: Bool
+    @State private var blocked: [String]
     private let clock = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
 
-    init(key: String, isEditingKey: Bool = false, isTrusted: Bool = AXIsProcessTrusted()) {
+    init(key: String, isEditingKey: Bool = false, isTrusted: Bool = AXIsProcessTrusted(), blocked: [String] = Settings.blockedApps) {
+        _blocked = State(initialValue: blocked)
         _key = State(initialValue: key)
         _isEditingKey = State(initialValue: isEditingKey || key.isEmpty)
         _isTrusted = State(initialValue: isTrusted)
@@ -92,6 +94,7 @@ struct SettingsView: View {
                             }
                     }
                 }
+                blockedApps
             }
             .padding(EdgeInsets(top: 0, leading: 20, bottom: 20, trailing: 20))
         }
@@ -99,6 +102,47 @@ struct SettingsView: View {
         .fixedSize()
         .background(Color(\.surface))
         .onReceive(clock) { _ in isTrusted = AXIsProcessTrusted() }
+    }
+
+    private var blockedApps: some View {
+        group {
+            row(.blockedApps, Phrase.blockedAppsHelp.text) {
+                let other = "other"
+                Dropdown(current: (nil, Phrase.add.text), options: BlockedApps.candidates().map { ($0.id, $0.name) } + [(other, Phrase.otherApp.text)]) {
+                    if let id = $0 == other ? BlockedApps.choose() : $0 { BlockedApps.add(id) }
+                    blocked = Settings.blockedApps
+                }
+            }
+            if !blocked.isEmpty {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(blocked.map(BlockedApps.App.init)) { app in
+                            line
+                            HStack(spacing: 10) {
+                                Image(nsImage: app.icon).resizable().frame(width: 20, height: 20)
+                                Text(app.name).font(.system(size: 13)).foregroundStyle(Color(\.text)).lineLimit(1)
+                                Spacer(minLength: 0)
+                                Button {
+                                    BlockedApps.remove(app.id)
+                                    blocked = Settings.blockedApps
+                                } label: {
+                                    Image(systemName: "xmark").font(.system(size: 11, weight: .medium)).foregroundStyle(Color(\.muted))
+                                        .frame(width: Metrics.control, height: Metrics.control).contentShape(.rect)
+                                }
+                                .buttonStyle(.plain)
+                                .help(Phrase.removeApp.text(app.name))
+                                .accessibilityLabel(Phrase.removeApp.text(app.name))
+                                .padding(.trailing, -8)
+                            }
+                            .padding(.horizontal, 16)
+                            .frame(height: 39)
+                        }
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(height: CGFloat(min(blocked.count, 4)) * 40)
+            }
+        }
     }
 
     private var keyEditor: some View {

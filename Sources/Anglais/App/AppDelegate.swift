@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var watcher = FieldWatcher(onEdit: { [weak self] in self?.panels.hideIcon() }, onPause: { [weak self] in self?.fieldPaused() })
     private lazy var panels = PanelController(live: live) { [weak self] in self?.showSettings() }
     private let iconToggle = NSMenuItem(title: "", action: #selector(toggleIcon), keyEquivalent: "")
+    private let blockItem = NSMenuItem(title: "", action: #selector(toggleBlocked), keyEquivalent: "")
     private let settingsItem = NSMenuItem(title: "", action: #selector(showSettings), keyEquivalent: ",")
     private let quitItem = NSMenuItem(title: "", action: #selector(NSApplication.terminate), keyEquivalent: "q")
 
@@ -99,12 +100,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
             guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
             MainActor.assumeIsolated {
-                if app != .current { self?.prepare(app) }
+                if app != .current, !BlockedApps.contains(app) { self?.prepare(app) }
                 self?.dismiss()
                 self?.live.stop()
             }
         }
-        if let app = NSWorkspace.shared.frontmostApplication, app != .current { prepare(app) }
+        if let app = SelectionReader.frontmostApp { prepare(app) }
         watcher.start()
     }
 
@@ -120,7 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Does nothing when the app already reports its focused field.
     private func wake() {
         guard waking == nil, Settings.showsTypingIcon || Settings.highlightsWhileTyping,
-              let app = NSWorkspace.shared.frontmostApplication, app != .current else { return }
+              let app = SelectionReader.frontmostApp else { return }
         waking = Task {
             await SelectionReader.wake(app.processIdentifier)
             if !Task.isCancelled { waking = nil }
@@ -165,6 +166,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         iconToggle.target = self
         menu.addItem(iconToggle)
+        blockItem.target = self
+        menu.addItem(blockItem)
         settingsItem.target = self
         menu.addItem(settingsItem)
         menu.addItem(.separator())
@@ -189,11 +192,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settingsItem.title = Phrase.settings.text + "…"
         quitItem.title = Phrase.quit.text
         iconToggle.state = Settings.showsIcon ? .on : .off
+        let app = NSWorkspace.shared.frontmostApplication
+        blockItem.representedObject = app?.bundleIdentifier
+        blockItem.isHidden = app == nil || app == .current || app?.bundleIdentifier == nil
+        blockItem.title = Phrase.blockIn.text(app?.localizedName ?? "")
+        blockItem.state = app.map(BlockedApps.contains) == true ? .on : .off
     }
 
     @objc private func toggleIcon() {
         Settings.showsIcon.toggle()
         dismiss()
+    }
+
+    @objc private func toggleBlocked() {
+        guard let id = blockItem.representedObject as? String else { return }
+        if Settings.blockedApps.contains(id) {
+            BlockedApps.remove(id)
+            if let app = SelectionReader.frontmostApp { prepare(app) }
+        } else {
+            BlockedApps.add(id)
+            waking?.cancel()
+            waking = nil
+            dismiss()
+            live.stop()
+        }
     }
 
     @objc private func showSettings() {

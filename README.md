@@ -26,6 +26,10 @@ Turn on **Underline as I type** to see corrections right in the field you are wr
 
 Received messages, web pages and PDFs are treated as read-only: you see the suggestions and can copy the result. So are terminals, where pasting could run a command.
 
+### Apps to leave alone
+
+Block an app from the menu bar icon with **Don’t use in …**, or manage the list in the settings. In a blocked app nothing shows up and nothing is read. Terminals never get suggestions while you type, and neither do the most common code editors.
+
 ## Install
 
 You need macOS 14 or later, Xcode 16 or later, and an [OpenAI API key](https://platform.openai.com/api-keys).

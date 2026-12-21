@@ -49,9 +49,9 @@ enum Snapshots {
         highlights.orderOut(nil)
 
         let settings = [
-            ("settings", SettingsView(key: "sk-sample4f2A", isTrusted: true)),
-            ("settings-key", SettingsView(key: "sk-sample4f2A", isEditingKey: true, isTrusted: true)),
-            ("settings-first-run", SettingsView(key: "", isTrusted: false)),
+            ("settings", SettingsView(key: "sk-sample4f2A", isTrusted: true, blocked: ["com.apple.Notes", "com.apple.mail"])),
+            ("settings-key", SettingsView(key: "sk-sample4f2A", isEditingKey: true, isTrusted: true, blocked: [])),
+            ("settings-first-run", SettingsView(key: "", isTrusted: false, blocked: [])),
         ]
         for appearance in [NSAppearance.Name.aqua, .darkAqua] {
             let suffix = appearance == .aqua ? "" : "-dark"

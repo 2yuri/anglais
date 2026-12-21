@@ -45,8 +45,12 @@ extension SelectionReader {
         if !Settings.showsTypingIcon, !Settings.highlightsWhileTyping { disableGeometry() }
     }
 
+    static func disableGeometry(for pid: pid_t) {
+        guard withGeometry.remove(pid) != nil else { return }
+        AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), "AXEnhancedUserInterface" as CFString, kCFBooleanFalse)
+    }
+
     static func disableGeometry() {
-        for pid in withGeometry { AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), "AXEnhancedUserInterface" as CFString, kCFBooleanFalse) }
-        withGeometry.removeAll()
+        withGeometry.forEach(disableGeometry(for:))
     }
 }
