@@ -1,0 +1,92 @@
+name: Release
+
+# Push a tag like v0.1.3 to build, sign (Developer ID), notarize and publish a GitHub release.
+# Run it by hand with an existing tag to rebuild and replace that release's files.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to rebuild, like v0.1.2
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Install uv, which runs the disk image builder
+        run: brew install uv
+
+      # Secrets (Settings → Secrets and variables → Actions):
+      #   DEVELOPER_ID_P12_BASE64   base64 of the exported "Developer ID Application" certificate (.p12)
+      #   DEVELOPER_ID_P12_PASSWORD password chosen when exporting the .p12
+      #   NOTARY_KEY_P8_BASE64      base64 of the App Store Connect API key (.p8)
+      #   NOTARY_KEY_ID             its Key ID
+      #   NOTARY_ISSUER_ID          the Issuer ID shown above the keys list
+      - name: Import signing certificate into a temporary keychain
+        env:
+          P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/developer-id.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          read -ra EXISTING <<< "$(security list-keychains -d user | tr -d '"' | xargs)"
+          security list-keychains -d user -s "$KEYCHAIN" "${EXISTING[@]}"
+          rm "$RUNNER_TEMP/developer-id.p12"
+
+      - name: Set the version from the tag
+        run: |
+          /usr/libexec/PlistBuddy -c "Set CFBundleShortVersionString ${VERSION#v}" Resources/Info.plist
+          /usr/libexec/PlistBuddy -c "Set CFBundleVersion $GITHUB_RUN_NUMBER" Resources/Info.plist
+
+      - name: Build, sign and notarize the app and the disk image
+        env:
+          KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
+          KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          echo "$KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+          NOTARY_OPTIONS="--key $RUNNER_TEMP/notary.p8 --key-id $KEY_ID --issuer $ISSUER_ID" scripts/dmg.sh
+          rm "$RUNNER_TEMP/notary.p8"
+
+      - name: Check what a downloader gets
+        run: |
+          DMG="dist/anglais-${VERSION#v}.dmg"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
+          spctl --assess --type execute --verbose=2 dist/Anglais.app
+          lipo -archs dist/Anglais.app/Contents/MacOS/Anglais | grep -q "x86_64 arm64"
+          (cd dist && shasum -a 256 "anglais-${VERSION#v}.dmg" | tee SHA256SUMS)
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # anglais.dmg never changes name, so releases/latest/download/anglais.dmg is always the newest one.
+          cp "dist/anglais-${VERSION#v}.dmg" dist/anglais.dmg
+          FILES=("dist/anglais-${VERSION#v}.dmg" dist/anglais.dmg dist/SHA256SUMS)
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release upload "$VERSION" "${FILES[@]}" --clobber
+          else
+            gh release create "$VERSION" "${FILES[@]}" --title "anglais $VERSION" --generate-notes --verify-tag
+          fi
+
+      - name: Remove the temporary keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true

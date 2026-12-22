@@ -61,9 +61,11 @@ You can also save the key from the command line. It is read from standard input,
 pbpaste | /Applications/Anglais.app/Contents/MacOS/Anglais --set-key
 ```
 
-### Sharing a build
+### Releasing
 
-`scripts/dmg.sh` makes a signed disk image for Apple silicon and Intel. It needs [uv](https://docs.astral.sh/uv) and a Developer ID certificate, and can notarize the image too; the options are at the top of the script.
+Pushing a tag like `v0.1.3` makes GitHub build, sign, notarize and publish the disk image. The certificate and the App Store Connect key it needs are repository secrets; their names are at the top of `.github/workflows/release.yml`.
+
+To make the same signed disk image on your own Mac, run `scripts/dmg.sh`. It needs [uv](https://docs.astral.sh/uv) and a Developer ID certificate, and can notarize too; the options are at the top of the script.
 
 ## Settings
 
