@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version
+      - name: Build
+        run: swift build
+      - name: Test
+        # Tests that call the OpenAI API skip themselves without OPENAI_API_KEY.
+        run: swift test
+      - name: Build the app for Apple silicon and Intel
+        run: UNIVERSAL=1 SIGN_IDENTITY=- scripts/build.sh
+      - name: Check the app
+        run: |
+          lipo -archs dist/Anglais.app/Contents/MacOS/Anglais | grep -q "x86_64 arm64"
+          codesign --verify --strict dist/Anglais.app

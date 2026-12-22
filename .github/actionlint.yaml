@@ -1,0 +1,4 @@
+# Runner labels newer than actionlint's own list.
+self-hosted-runner:
+  labels:
+    - xcode-27

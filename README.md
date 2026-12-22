@@ -32,9 +32,15 @@ Right-click the icon next to your text, or Option-click it, to turn anglais off 
 
 While it is off, nothing shows up and nothing is read. Terminals never get suggestions while you type, and neither do the most common code editors.
 
-## Install
+## Download
 
-You need macOS 14 or later, Xcode 16 or later, and an [OpenAI API key](https://platform.openai.com/api-keys).
+Get `anglais-<version>.dmg` from the Releases page. It is signed and notarized, and runs on macOS 14 or later, on Apple silicon and Intel. Open it, drag anglais to Applications, then follow steps 1 and 2 below.
+
+You need your own [OpenAI API key](https://platform.openai.com/api-keys), with credit on the account.
+
+## Build from source
+
+You need macOS 14 or later and Xcode 27. Older versions of Xcode are not tested.
 
 ```sh
 git clone <this repository>
@@ -42,7 +48,7 @@ cd anglais
 scripts/build.sh --install
 ```
 
-This builds the app, puts it in `/Applications` and opens it. Then:
+This builds the app, puts it in `/Applications` and opens it. Then, whether you built it or downloaded it:
 
 1. In the settings window, click **Allow** and turn on anglais under Accessibility. It needs this to read and replace text in other apps.
 2. Paste your OpenAI key.
