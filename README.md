@@ -40,7 +40,7 @@ You need your own [OpenAI API key](https://platform.openai.com/api-keys), with c
 
 ## Build from source
 
-You need macOS 14 or later and Xcode 27. Older versions of Xcode are not tested.
+You need macOS 14 or later and Xcode 26 or later.
 
 ```sh
 git clone <this repository>

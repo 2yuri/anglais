@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
     env:
       VERSION: ${{ inputs.tag || github.ref_name }}
@@ -25,6 +25,11 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref }}
 
+      - name: Use the newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
       - name: Install uv, which runs the disk image builder
         run: brew install uv
 
