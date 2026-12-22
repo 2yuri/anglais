@@ -31,8 +31,8 @@ jobs:
           XCODE=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
-      - name: Install uv, which runs the disk image builder
-        run: brew install uv
+      # uv runs the disk image builder. Installing it with Homebrew took over ten minutes on these runners.
+      - uses: astral-sh/setup-uv@v6
 
       # Secrets (Settings → Secrets and variables → Actions):
       #   DEVELOPER_ID_P12_BASE64   base64 of the exported "Developer ID Application" certificate (.p12)
