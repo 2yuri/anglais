@@ -16,7 +16,8 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-26
+    # Intel: the Apple silicon runners were too busy to pick up jobs. The app is built for both either way.
+    runs-on: macos-26-intel
     timeout-minutes: 45
     env:
       VERSION: ${{ inputs.tag || github.ref_name }}

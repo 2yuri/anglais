@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   test:
-    runs-on: macos-26
+    # Intel: the Apple silicon runners were too busy to pick up jobs. The app is built for both either way.
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
